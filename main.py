@@ -1,36 +1,38 @@
 ﻿from collections import deque
 from pathlib import Path
 
-def min_steps(grid):
-    rows, cols = len(grid), len(grid[0])
-    start = goal = None
-    for y, line in enumerate(grid):
-        for x, cell in enumerate(line):
-            if cell == 'S': start = (y, x)
-            elif cell == 'E': goal = (y, x)
-    if start is None or goal is None: return -1
-    queue, visited = deque([(start, 0)]), {start}
-    while queue:
-        (y, x), dist = queue.popleft()
-        for dy, dx in ((-1,0),(1,0),(0,-1),(0,1)):
-            ny, nx = y + dy, x + dx
-            if 0 <= ny < rows and 0 <= nx < cols and grid[ny][nx] != '#' and (ny, nx) not in visited:
-                if (ny, nx) == goal: return dist + 1
-                visited.add((ny, nx))
-                queue.append(((ny, nx), dist + 1))
+DIRS = ((-1, 0), (1, 0), (0, -1), (0, 1))
+
+def shortest(maze):
+    h, w = len(maze), len(maze[0])
+    s = t = None
+    for r, row in enumerate(maze):
+        for c, ch in enumerate(row):
+            if ch == 'S': s = (r, c)
+            elif ch == 'E': t = (r, c)
+    if s is None or t is None: return -1
+    dq, seen = deque([(s, 0)]), {s}
+    while dq:
+        (r, c), step = dq.popleft()
+        for dr, dc in DIRS:
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < h and 0 <= nc < w and maze[nr][nc] != '#' and (nr, nc) not in seen:
+                if (nr, nc) == t: return step + 1
+                seen.add((nr, nc))
+                dq.append(((nr, nc), step + 1))
     return -1
 
-def run_cases(raw):
-    raw_lines = raw.splitlines()
-    if not raw_lines: return []
-    total, ptr, results = int(raw_lines[0].strip()), 1, []
-    for _ in range(total):
-        n_rows = int(raw_lines[ptr].split()[0]); ptr += 1
-        results.append(str(min_steps(raw_lines[ptr:ptr+n_rows]))); ptr += n_rows
-    return results
+def solve_all(payload):
+    lines = payload.splitlines()
+    if not lines: return []
+    n_cases, idx, out = int(lines[0].strip()), 1, []
+    for _ in range(n_cases):
+        cnt = int(lines[idx].split()[0]); idx += 1
+        out.append(str(shortest(lines[idx:idx+cnt]))); idx += cnt
+    return out
 
-out_root = Path('/output')
-out_root.mkdir(parents=True, exist_ok=True)
-for inp in sorted(Path('/input').glob('*.in')):
-    ans = run_cases(inp.read_text())
-    (out_root / f'{inp.stem}.out').write_text('\n'.join(ans) + ('\n' if ans else ''))
+dst = Path('/output')
+dst.mkdir(parents=True, exist_ok=True)
+for src in sorted(Path('/input').glob('*.in')):
+    res = solve_all(src.read_text())
+    (dst / f'{src.stem}.out').write_text('\n'.join(res) + ('\n' if res else ''))
