@@ -1,34 +1,64 @@
-import sys
+﻿import sys
+from collections import deque
 from pathlib import Path as P
 
 
-def s(g):
-    if g and g[0][:1].isdigit():
-        g = g[1:]
-    a = b = None
-    for r, x in enumerate(g):
-        if 'S' in x:
-            a = r, x.index('S')
-        if 'E' in x:
-            b = r, x.index('E')
-    if None in (a, b):
+def solve_grid(g):
+    R, C = len(g), len(g[0]) if g else 0
+    s = e = None
+    for r in range(R):
+        for c, ch in enumerate(g[r][:C]):
+            if ch == 'S':
+                s = (r, c)
+            elif ch == 'E':
+                e = (r, c)
+    if s is None or e is None:
         return -1
-    d = {a: 0}
-    q = [a]
-    for r, c in q:
-        if (r, c) == b:
-            return d[r, c]
-        for n in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
-            if 0 <= n[0] < len(g) and 0 <= n[1] < len(g[n[0]]) and g[n[0]][n[1]] != '#' and n not in d:
-                d[n] = d[r, c] + 1
-                q.append(n)
+    if s == e:
+        return 0
+    dist = {s: 0}
+    q = deque([s])
+    while q:
+        r, c = q.popleft()
+        for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < R and 0 <= nc < C and g[nr][nc] != '#' and (nr, nc) not in dist:
+                if (nr, nc) == e:
+                    return dist[(r, c)] + 1
+                dist[(nr, nc)] = dist[(r, c)] + 1
+                q.append((nr, nc))
     return -1
 
 
-t = sys.stdin.read()
-if t.strip():
-    print(s(t.splitlines()))
+def solve_stream(text):
+    lines = text.splitlines()
+    if not lines:
+        return []
+    t = int(lines[0].strip())
+    idx = 1
+    out = []
+    for _ in range(t):
+        while idx < len(lines) and not lines[idx].strip():
+            idx += 1
+        if idx >= len(lines):
+            break
+        parts = lines[idx].split()
+        r_cnt = int(parts[0])
+        idx += 1
+        grid = lines[idx : idx + r_cnt]
+        idx += r_cnt
+        out.append(str(solve_grid(grid)))
+    return out
+
+
+raw = sys.stdin.read()
+if raw.strip():
+    res = solve_stream(raw)
+    if res:
+        sys.stdout.write('\n'.join(res) + '\n')
 else:
-    (o := P('/output')).mkdir(parents=True, exist_ok=True)
-    for f in P('/input').glob('*.in'):
-        (o / (f.stem + '.out')).write_text(str(s(f.read_text().splitlines())) + '\n')
+    out_dir = P('/output')
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for f in sorted(P('/input').glob('*.in')):
+        res = solve_stream(f.read_text())
+        (out_dir / (f.stem + '.out')).write_text('\n'.join(res) + ('\n' if res else ''))
