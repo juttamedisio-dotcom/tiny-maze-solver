@@ -1,34 +1,30 @@
 ﻿from collections import deque
 from pathlib import Path
 
-def hop(m):
-    h, w, u, v = len(m), len(m[0]), None, None
-    for y, row in enumerate(m):
-        for x, ch in enumerate(row):
-            if ch == 'S': u = (y, x)
-            elif ch == 'E': v = (y, x)
-    if not u or not v: return -1
-    dq, vis = deque([(u, 0)]), {u}
-    while dq:
-        (y, x), dist = dq.popleft()
-        for dy, dx in ((-1,0),(1,0),(0,-1),(0,1)):
-            ny, nx = y + dy, x + dx
-            if 0 <= ny < h and 0 <= nx < w and m[ny][nx] != '#' and (ny, nx) not in vis:
-                if (ny, nx) == v: return dist + 1
-                vis.add((ny, nx)); dq.append(((ny, nx), dist + 1))
+def bfs(g):
+    h, w, s, e = len(g), len(g[0]), None, None
+    for r, row in enumerate(g):
+        for c, ch in enumerate(row):
+            if ch == 'S': s = (r, c)
+            elif ch == 'E': e = (r, c)
+    if not s or not e: return -1
+    q, vis = deque([(s, 0)]), {s}
+    while q:
+        (r, c), d = q.popleft()
+        for nr, nc in ((r-1,c),(r+1,c),(r,c-1),(r,c+1)):
+            if 0 <= nr < h and 0 <= nc < w and g[nr][nc] != '#' and (nr, nc) not in vis:
+                if (nr, nc) == e: return d + 1
+                vis.add((nr, nc)); q.append(((nr, nc), d + 1))
     return -1
 
-def parse_mazes(raw):
-    arr = raw.splitlines()
-    if not arr: return []
-    total, idx, ans = int(arr[0].strip()), 1, []
-    for _ in range(total):
-        n = int(arr[idx].split()[0]); idx += 1
-        ans.append(str(hop(arr[idx:idx+n]))); idx += n
-    return ans
+def solve(raw):
+    ln, i, res = raw.splitlines(), 1, []
+    for _ in range(int(ln[0].strip())):
+        n = int(ln[i].split()[0]); i += 1
+        res.append(str(bfs(ln[i:i+n]))); i += n
+    return res
 
-dst = Path('/output')
-dst.mkdir(parents=True, exist_ok=True)
-for src in sorted(Path('/input').glob('*.in')):
-    res = parse_mazes(src.read_text())
-    (dst / f'{src.stem}.out').write_text('\n'.join(res) + ('\n' if res else ''))
+dst = Path('/output'); dst.mkdir(parents=True, exist_ok=True)
+for f in sorted(Path('/input').glob('*.in')):
+    out = solve(f.read_text())
+    (dst / f'{f.stem}.out').write_text('\n'.join(out) + ('\n' if out else ''))
