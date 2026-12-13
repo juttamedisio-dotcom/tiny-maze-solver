@@ -1,37 +1,34 @@
 ﻿from collections import deque
 from pathlib import Path
 
-STEPS = ((-1, 0), (1, 0), (0, -1), (0, 1))
-
-def min_path(grid):
-    rows, cols = len(grid), len(grid[0])
-    s = e = None
-    for r, row in enumerate(grid):
-        for c, ch in enumerate(row):
-            if ch == 'S': s = (r, c)
-            elif ch == 'E': e = (r, c)
-    if s is None or e is None: return -1
-    q, seen = deque([(s, 0)]), {s}
-    while q:
-        (r, c), d = q.popleft()
-        for dr, dc in STEPS:
-            nr, nc = r + dr, c + dc
-            if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] != '#' and (nr, nc) not in seen:
-                if (nr, nc) == e: return d + 1
-                seen.add((nr, nc)); q.append(((nr, nc), d + 1))
+def hop(m):
+    h, w, u, v = len(m), len(m[0]), None, None
+    for y, row in enumerate(m):
+        for x, ch in enumerate(row):
+            if ch == 'S': u = (y, x)
+            elif ch == 'E': v = (y, x)
+    if not u or not v: return -1
+    dq, vis = deque([(u, 0)]), {u}
+    while dq:
+        (y, x), dist = dq.popleft()
+        for dy, dx in ((-1,0),(1,0),(0,-1),(0,1)):
+            ny, nx = y + dy, x + dx
+            if 0 <= ny < h and 0 <= nx < w and m[ny][nx] != '#' and (ny, nx) not in vis:
+                if (ny, nx) == v: return dist + 1
+                vis.add((ny, nx)); dq.append(((ny, nx), dist + 1))
     return -1
 
-def solve_file(text):
-    lines = text.splitlines()
-    if not lines: return []
-    cases, pos, out = int(lines[0].strip()), 1, []
-    for _ in range(cases):
-        cnt = int(lines[pos].split()[0]); pos += 1
-        out.append(str(min_path(lines[pos:pos+cnt]))); pos += cnt
-    return out
+def parse_mazes(raw):
+    arr = raw.splitlines()
+    if not arr: return []
+    total, idx, ans = int(arr[0].strip()), 1, []
+    for _ in range(total):
+        n = int(arr[idx].split()[0]); idx += 1
+        ans.append(str(hop(arr[idx:idx+n]))); idx += n
+    return ans
 
-out_dir = Path('/output')
-out_dir.mkdir(parents=True, exist_ok=True)
-for f in sorted(Path('/input').glob('*.in')):
-    ans = solve_file(f.read_text())
-    (out_dir / f'{f.stem}.out').write_text('\n'.join(ans) + ('\n' if ans else ''))
+dst = Path('/output')
+dst.mkdir(parents=True, exist_ok=True)
+for src in sorted(Path('/input').glob('*.in')):
+    res = parse_mazes(src.read_text())
+    (dst / f'{src.stem}.out').write_text('\n'.join(res) + ('\n' if res else ''))
